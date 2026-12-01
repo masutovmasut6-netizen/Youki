@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YUKI // OS — Масут</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      background: #09090b;
+      color: #f4f4f5;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      margin: 0;
+    }
+    .card {
+      background: #141418;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 20px;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen pb-28">
+  <div class="max-w-2xl mx-auto p-4">
+    <header class="flex items-center justify-between gap-2 mb-5">
+      <div>
+        <div id="dateText" class="text-xs text-zinc-400 capitalize"></div>
+        <div class="flex items-center gap-2 mt-0.5">
+          <h1 class="text-2xl font-bold tracking-tight">Масут</h1>
+          <span id="liveLessonBadge" class="text-xs px-2.5 py-0.5 rounded-full bg-zinc-900 border border-white/10 text-zinc-300">Синхронизация...</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <div id="clockText" class="px-3 py-1.5 rounded-full bg-zinc-900 border border-white/10 text-xs sm:text-sm font-mono">00:00:00</div>
+        <button id="quickYukiBtn" type="button" class="px-3 py-1.5 rounded-full bg-amber-400/15 border border-amber-300/30 text-amber-200 text-xs sm:text-sm font-semibold">● Юки</button>
+      </div>
+    </header>
+
+    <main id="tab-overview" class="space-y-4">
+      <section class="card p-4">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2 bg-zinc-900/90 border border-white/10 rounded-full px-3 py-1.5 flex-1 max-w-xs">
+            <span class="text-xs text-zinc-400">📍</span>
+            <input id="cityInput" type="text" value="Ставрополь" class="bg-transparent text-xs text-white outline-none w-full" placeholder="Город..." />
+          </div>
+          <button id="refreshWeatherBtn" type="button" class="px-3 py-1.5 rounded-full bg-zinc-900 border border-white/10 text-xs text-zinc-300 hover:bg-zinc-800">Обновить</button>
+        </div>
+        <div class="flex items-end justify-between gap-4">
+          <div>
+            <div id="weatherTemp" class="text-4xl font-bold">+6°</div>
+            <div id="weatherDesc" class="text-xs text-zinc-400 mt-1">Ставрополь • Прохладно • Идеально для сладких гурманских ароматов</div>
+          </div>
+          <div class="text-right">
+            <div class="text-[11px] uppercase tracking-wider text-zinc-400">Парфюм на сегодня</div>
+            <div id="dailyPerfumeName" class="text-sm font-semibold text-amber-300 mt-0.5">Khamrah Qahwa</div>
+            <button id="goPerfumeBtn" type="button" class="mt-1.5 text-xs text-zinc-300 underline">Открыть полку →</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card p-4 border-lime-400/25">
+        <div class="flex items-center justify-between gap-2 mb-1">
+          <span class="text-xs font-bold uppercase tracking-wider text-lime-400">ЕГЭ 2028 • 10 класс • ЕГЭЛэнд</span>
+          <span class="text-xs text-zinc-400">29 мая 2028</span>
+        </div>
+        <p class="text-xs text-zinc-300 mb-3">История, Русский язык, Математика база, Обществознание — по кодификатору и скриптам.</p>
+        <div id="egeTimerGrid" class="grid grid-cols-4 gap-2 text-center"></div>
+      </section>
+
+      <section class="card p-4">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <div>
+            <h2 class="text-sm font-semibold">Расписание и звонки</h2>
+            <p id="lessonStatusSub" class="text-xs text-zinc-400 mt-0.5"></p>
+          </div>
+          <span class="text-xs px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 font-medium">LIVE</span>
+        </div>
+        <div class="w-full h-2 rounded-full bg-zinc-900 overflow-hidden mb-3">
+          <div id="lessonProgressBar" class="h-full bg-lime-400 transition-all duration-500" style="width: 0%"></div>
+        </div>
+        <div id="bellsContainer" class="space-y-1.5 text-xs sm:text-sm"></div>
+      </section>
+
+      <section class="card p-4">
+        <div class="flex items-center justify-between mb-2.5">
+          <h2 class="text-sm font-semibold">Миссии дня</h2>
+          <span id="missionDayTag" class="text-xs text-zinc-400"></span>
+        </div>
+        <div id="missionsList" class="space-y-2"></div>
+      </section>
+    </main>
+
+    <section id="tab-ege" style="display:none" class="space-y-4">
+      <div class="card p-4">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-base font-bold">Подготовка к ЕГЭ 2028 (ЕГЭЛэнд)</h2>
+            <p class="text-xs text-zinc-400">10 класс • Скрипты, разборы на YouTube, тесты и проверка ДЗ</p>
+          </div>
+          <span id="egeDaysShort" class="text-xs px-2.5 py-1 rounded-full bg-lime-400/15 text-lime-300 font-semibold"></span>
+        </div>
+
+        <div id="egeSubjectsBar" class="flex gap-2 overflow-x-auto no-scrollbar pb-1 mb-3"></div>
+        <div id="egeSubTabsBar" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+      </div>
+
+      <div id="egeContentBox" class="space-y-4"></div>
+    </section>
+
+    <section id="tab-tasks" style="display:none" class="space-y-4">
+      <div class="card p-4">
+        <h2 class="text-base font-bold mb-3">Задачи Масута</h2>
+        <div class="flex gap-2">
+          <input id="newTaskInput" type="text" placeholder="Новая задача, ДЗ или цель..." class="flex-1 bg-zinc-900 border border-white/10 rounded-xl px-3 py-2 text-sm text-white outline-none" />
+          <button id="addTaskBtn" type="button" class="px-4 py-2 rounded-xl bg-white text-zinc-950 text-sm font-semibold">Добавить</button>
+        </div>
+      </div>
+      <div id="tasksList" class="space-y-2"></div>
+    </section>
+
+    <section id="tab-yuki" style="display:none" class="space-y-3">
+      <div class="card p-3.5">
+        <div class="flex items-center justify-between mb-2">
+          <div>
+            <h2 class="text-sm font-bold">Юки ИИ • Ассистент Масута</h2>
+            <p class="text-[11px] text-zinc-400">Скрипты ЕГЭ, проверка ответов, разбор фото, подбор ароматов</p>
+          </div>
+          <button id="clearChatBtn" type="button" class="text-xs px-2.5 py-1 rounded-lg bg-zinc-900 border border-white/10 text-zinc-300">Очистить</button>
+        </div>
+        <div id="yukiModesBar" class="flex gap-1.5 overflow-x-auto no-scrollbar"></div>
+      </div>
+
+      <div id="chatMessages" class="card p-3.5 space-y-3 min-h-[280px] max-h-[420px] overflow-y-auto"></div>
+
+      <div class="card p-3 space-y-2">
+        <div id="chatPhotoPreviewWrap" style="display:none" class="items-center justify-between bg-zinc-900 border border-white/10 rounded-xl px-3 py-2 text-xs">
+          <span id="chatPhotoName" class="text-zinc-300 truncate">Фото прикреплено</span>
+          <button id="removeChatPhotoBtn" type="button" class="text-rose-400 font-semibold ml-2">Убрать</button>
+        </div>
+        <div class="flex items-center gap-2">
+          <label class="px-3 py-2 rounded-xl bg-zinc-900 border border-white/10 text-xs text-zinc-200 cursor-pointer shrink-0">
+            📷 Фото
+            <input id="chatPhotoInput" type="file" accept="image/*" class="hidden" />
+          </label>
+          <input id="chatInput" type="text" placeholder="Напиши Юки, Масут..." class="flex-1 bg-zinc-900 border border-white/10 rounded-xl px-3 py-2 text-sm text-white outline-none" />
+          <button id="sendChatBtn" type="button" class="px-4 py-2 rounded-xl bg-amber-400 text-zinc-950 text-sm font-bold shrink-0">Отправить</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-perfume" style="display:none" class="space-y-4">
+      <div class="card p-4 space-y-3">
+        <div>
+          <h2 class="text-base font-bold">Парфюмерный архив</h2>
+          <p class="text-xs text-zinc-400">Lattafa, French Avenue, Parfums de Marly, Dior, Rasasi Hawas, Xerjoff</p>
+        </div>
+        <div class="flex gap-2">
+          <input id="perfumeSearchInput" type="text" placeholder="Поиск: Khamrah, Liquid Brun, Layton, Hawas Ice, Naxos..." class="flex-1 bg-zinc-900 border border-white/10 rounded-xl px-3 py-2 text-sm text-white outline-none" />
+          <button id="resetPerfumeSearchBtn" type="button" class="px-3 py-2 rounded-xl bg-zinc-900 border border-white/10 text-xs text-zinc-300">Все</button>
+        </div>
+        <div id="perfumeBrandsBar" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
+      </div>
+
+      <div class="card p-4">
+        <div class="flex items-center justify-between mb-2.5">
+          <h3 class="text-sm font-bold">Моя полка (<span id="shelfCount">0</span>)</h3>
+          <span class="text-xs text-zinc-400">Влияет на подбор дня</span>
+        </div>
+        <div id="myShelfList" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <div id="perfumeCatalogList" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+    </section>
+  </div>
+
+  <nav class="fixed bottom-0 inset-x-0 bg-zinc-950/95 border-t border-white/10 z-30">
+    <div class="max-w-2xl mx-auto grid grid-cols-5 px-1 py-1.5 text-[11px]">
+      <button data-nav="overview" type="button" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-zinc-950 bg-white font-semibold">
+        <span>⊞</span>
+        <span>Обзор</span>
+      </button>
+      <button data-nav="ege" type="button" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-zinc-400">
+        <span>🎓</span>
+        <span>ЕГЭ</span>
+      </button>
+      <button data-nav="tasks" type="button" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-zinc-400">
+        <span>✓</span>
+        <span>Задачи</span>
+      </button>
+      <button data-nav="yuki" type="button" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-zinc-400">
+        <span>✦</span>
+        <span>Юки ИИ</span>
+      </button>
+      <button data-nav="perfume" type="button" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-zinc-400">
+        <span>💧</span>
+        <span>Парфюм</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = "yuki_os_full_v4";
+
+    const BELLS = [
+      { n: 1, start: "08:00", end: "08:40", subject: "История (ЕГЭ)" },
+      { n: 2, start: "08:45", end: "09:25", subject: "Русский язык" },
+      { n: 3, start: "09:40", end: "10:20", subject: "Математика (база)" },
+      { n: 4, start: "10:35", end: "11:15", subject: "Обществознание" },
+      { n: 5, start: "11:30", end: "12:10", subject: "Литература" },
+      { n: 6, start: "12:20", end: "13:00", subject: "Физика" },
+      { n: 7, start: "13:10", end: "13:50", subject: "Практикум / проект" }
+    ];
+
+    const EGE_DATA = {
+      "История": {
+        scriptTitle: "Скрипт ЕГЭЛэнд: Древняя Русь, раздробление и возвышение Москвы",
+        points: [
+          "882 г. — объединение Киева и Новгорода князем Олегом; 988 г. — Крещение Руси при Владимире Святом.",
+          "1132 г. — условный рубеж начала политической раздробленности после смерти Мстислава Великого.",
+          "1237–1240 гг. — нашествие Батыя на Русь; 1242 г. — Ледовое побоище (Александр Невский против Ливонского ордена).",
+          "1380 г. — Куликовская битва (Дмитрий Донской против Мамая); 1480 г. — стояние на реке Угре (конец ордынского владычества)."
+        ],
+        trap: "Ловушка ЕГЭ: в 1380 г. воевали против темника Мамая, а окончательное освобождение от ордынской зависимости произошло только в 1480 г. при Иване III.",
+        youtubeQuery: "ЕГЭЛэнд история разбор тем 10 класс",
+        testQuestion: "Какое событие произошло в 1242 году?",
+        testOptions: ["Куликовская битва", "Ледовое побоище", "Стояние на реке Угре"],
+        correctIndex: 1,
+        explanation: "В 1242 году состоялось Ледовое побоище на Чудском озере под предводительством Александра Невского.",
+        homework: "Выпиши 4 причины возвышения Москвы в XIV веке и укажи роль Ивана Калиты."
+      },
+      "Русский язык": {
+        scriptTitle: "Скрипт ЕГЭЛэнд: Орфография корней, правописание приставок и Н / НН",
+        points: [
+          "Чередующиеся корни зависят от суффикса -А- (кас/кос, лаг/лож), ударения (гар/гор, клан/клон) или смысла (равн/ровн).",
+          "Приставки на -З/-С пишутся с С перед глухими согласными (бес-, рас-, ис-) и с З перед звонкими и гласными.",
+          "В отглагольных прилагательных и причастиях пишется НН, если есть приставка (кроме не-), зависимые слова или суффиксы -ова-/-ева-."
+        ],
+        trap: "Ловушка ЕГЭ: слова «рассчитать», «расчёт», «расчётливый» — в глаголе и причастии пишется СС, а в существительном «расчёт» и прилагательном «расчётливый» — одна С.",
+        youtubeQuery: "ЕГЭЛэнд русский язык орфография разбор",
+        testQuestion: "В каком слове пишется НН?",
+        testOptions: ["жареный картофель", "жаренный в масле картофель", "копчёная рыба"],
+        correctIndex: 1,
+        explanation: "Есть зависимое слово («в масле») — перед нами причастие, поэтому пишется НН.",
+        homework: "Придумай по 2 примера на слова с приставками пре-/при-, где выбор зависит от значения."
+      },
+      "Математика база": {
+        scriptTitle: "Скрипт ЕГЭЛэнд: Проценты, текстовые задачи, формулы и базовая геометрия",
+        points: [
+          "Чтобы найти p% от числа A, умножь A на p/100. Чтобы узнать, на сколько процентов величина выросла: ((новое − старое) / старое) × 100%.",
+          "В прямоугольном треугольнике квадрат гипотенузы равен сумме квадратов катетов: c² = a² + b².",
+          "Вероятность события = число благоприятных исходов / общее число равновозможных исходов."
+        ],
+        trap: "Ловушка ЕГЭ: если цена выросла на 20%, а потом упала на 20%, она не возвращается к исходной — второй процент берётся уже от увеличенной суммы.",
+        youtubeQuery: "ЕГЭЛэнд математика база задачи на проценты",
+        testQuestion: "Товар стоил 1000 ₽, цену повысили на 10%. Какой стала новая цена?",
+        testOptions: ["1010 ₽", "1100 ₽", "1200 ₽"],
+        correctIndex: 1,
+        explanation: "10% от 1000 ₽ равно 100 ₽. 1000 + 100 = 1100 ₽.",
+        homework: "Реши 3 задачи на проценты и проверь себя через обратное действие."
+      },
+      "Обществознание": {
+        scriptTitle: "Скрипт ЕГЭЛэнд: Человек и общество, деятельность, социальные нормы и экономика",
+        points: [
+          "Виды деятельности: познание, труд, игра, учение, общение. Структура деятельности: субъект, объект, мотив, цель, средства, действия, результат.",
+          "Социальные нормы делятся на мораль, право, обычаи, традиции, корпоративные и религиозные нормы.",
+          "Спрос — это желание и возможность покупателя купить товар по определённой цене за конкретный период."
+        ],
+        trap: "Ловушка ЕГЭ: не путай «спрос» (желание + платёжеспособность покупателя) и «величину спроса» (изменение при изменении цены самого товара).",
+        youtubeQuery: "ЕГЭЛэнд обществознание деятельность экономика",
+        testQuestion: "Что из перечисленного является фактором, влияющим на спрос, а не на величину спроса?",
+        testOptions: ["Рост цены самого товара", "Снижение цены товара", "Мода и сезонные предпочтения потребителей"],
+        correctIndex: 2,
+        explanation: "Мода и предпочтения относятся к неценовым факторам спроса и сдвигают кривую спроса.",
+        homework: "Составьте таблицу отличий морали от права по 3 критериям (основа, санкции, форма)."
+      }
+    };
+
+    const PERFUMES = [
+      { id: "khamrah-qahwa", brand: "Lattafa", name: "Khamrah Qahwa", notes: "Корица, кардамон, жареный кофе, пралине, ваниль", vibe: "Тёплый гурманский", color: "#78350f" },
+      { id: "khamrah", brand: "Lattafa", name: "Khamrah", notes: "Корица, мускатный орех, финики, пралине, ваниль", vibe: "Пряно-сладкий", color: "#92400e" },
+      { id: "eclaire", brand: "Lattafa", name: "Eclaire", notes: "Карамель, молоко, сахар, мёд, ваниль, мускус", vibe: "Молочно-карамельный", color: "#d97706" },
+      { id: "nebras", brand: "Lattafa", name: "Nebras", notes: "Красные ягоды, какао, ваниль, бобы тонка", vibe: "Шоколадно-ягодный", color: "#881337" },
+      { id: "asad", brand: "Lattafa", name: "Asad", notes: "Чёрный перец, табак, кофе, ваниль, амбра", vibe: "Пряно-амбровый", color: "#3f3f46" },
+      { id: "liquid-brun", brand: "French Avenue", name: "Liquid Brun", notes: "Корица, апельсиновый цвет, ваниль бурбон, пралине", vibe: "Ванильно-пряный", color: "#b45309" },
+      { id: "after-effect", brand: "French Avenue", name: "After Effect", notes: "Корица, ром, табак, ваниль, сандал", vibe: "Алкогольно-пряный", color: "#581c87" },
+      { id: "layton", brand: "Parfums de Marly", name: "Layton", notes: "Яблоко, бергамот, лаванда, ваниль, кардамон", vibe: "Пряно-свежий", color: "#0f766e" },
+      { id: "althair", brand: "Parfums de Marly", name: "Althaïr", notes: "Апельсиновый цвет, корица, ваниль бурбон, пралине", vibe: "Ванильно-цитрусовый", color: "#c2410c" },
+      { id: "herod", brand: "Parfums de Marly", name: "Herod", notes: "Корица, лист табака, ваниль, ладан", vibe: "Табачно-ванильный", color: "#713f12" },
+      { id: "sauvage-elixir", brand: "Dior", name: "Sauvage Elixir", notes: "Корица, мускатный орех, лаванда, сандал, лакрица", vibe: "Пряно-древесный", color: "#1e3a8a" },
+      { id: "dhi", brand: "Dior", name: "Dior Homme Intense", notes: "Ирис, лаванда, амбретта, кедр, ветивер", vibe: "Пудрово-древесный", color: "#4c1d95" },
+      { id: "hawas-ice", brand: "Rasasi Hawas", name: "Hawas Ice", notes: "Яблоко, лимон, слива, корица, амбра, мускус", vibe: "Свеже-сладкий", color: "#0369a1" },
+      { id: "hawas-him", brand: "Rasasi Hawas", name: "Hawas for Him", notes: "Бергамот, яблоко, корица, слива, амбра", vibe: "Фруктово-амбровый", color: "#1d4ed8" },
+      { id: "naxos", brand: "Xerjoff", name: "XJ 1861 Naxos", notes: "Лаванда, мёд, корица, ваниль, табак, бобы тонка", vibe: "Медово-табачный", color: "#a16207" },
+      { id: "erba-pura", brand: "Xerjoff", name: "Erba Pura", notes: "Апельсин, лимон, фруктовый аккорд, белый мускус, ваниль", vibe: "Ярко-фруктовый", color: "#be185d" }
+    ];
+
+    const defaultState = {
+      city: "Ставрополь",
+      activeTab: "overview",
+      egeSubject: "История",
+      egeSubTab: "script",
+      egeAnswers: {},
+      tasks: [
+        { id: 1, text: "Повторить даты по Истории (882–1480 гг.)", done: false },
+        { id: 2, text: "Разобрать задание на проценты (Математика база)", done: false }
+      ],
+      missionsDone: {},
+      shelf: ["khamrah-qahwa", "eclaire", "liquid-brun", "layton", "hawas-ice", "naxos"],
+      perfumeBrand: "Все",
+      perfumeQuery: "",
+      yukiMode: "Универсальный",
+      chat: [
+        {
+          role: "yuki",
+          text: "Привет, Масут! Я на связи в YUKI // OS. Могу помочь со скриптами ЕГЭ (История, Русский, Математика база, Обществознание), проверить ответ или ДЗ, разобрать фото и подобрать аромат под настроение.",
+          photo: null
+        }
+      ]
+    };
+
+    function cloneDefault() {
+      return JSON.parse(JSON.stringify(defaultState));
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return cloneDefault();
+        return Object.assign(cloneDefault(), JSON.parse(raw));
+      } catch (e) {
+        return cloneDefault();
+      }
+    }
+
+    let state = loadState();
+    let pendingChatPhoto = null;
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn("Storage limit:", e);
+      }
+    }
+
+    function parseMinutes(hhmm) {
+      const parts = hhmm.split(":");
+      return Number(parts[0]) * 60 + Number(parts[1]);
+    }
+
+    function getScheduleStatus(now) {
+      const curMin = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
+      const firstStart = parseMinutes(BELLS[0].start);
+      const lastEnd = parseMinutes(BELLS[BELLS.length - 1].end);
+
+      if (curMin < firstStart) {
+        const diff = Math.ceil(firstStart - curMin);
+        return {
+          badge: "До 1 урока: " + diff + " мин",
+          sub: "Первый звонок в " + BELLS[0].start + " • " + BELLS[0].subject,
+          activeIndex: -1,
+          progress: 0
+        };
+      }
+
+      for (let i = 0; i < BELLS.length; i++) {
+        const s = parseMinutes(BELLS[i].start);
+        const e = parseMinutes(BELLS[i].end);
+        if (curMin >= s && curMin <= e) {
+          const left = Math.ceil(e - curMin);
+          const pct = Math.min(100, Math.max(0, ((curMin - s) / (e - s)) * 100));
+          return {
+            badge: "Идёт " + BELLS[i].n + " урок",
+            sub: BELLS[i].subject + " (" + BELLS[i].start + "–" + BELLS[i].end + ") • осталось " + left + " мин",
+            activeIndex: i,
+            progress: pct
+          };
+        }
+        if (i < BELLS.length - 1) {
+          const nextS = parseMinutes(BELLS[i + 1].start);
+          if (curMin > e && curMin < nextS) {
+            const left = Math.ceil(nextS - curMin);
+            const pct = Math.min(100, Math.max(0, ((curMin - e) / (nextS - e)) * 100));
+            return {
+              badge: "Перемена (" + left + " мин)",
+              sub: "Следующий: " + BELLS[i + 1].n + " урок — " + BELLS[i + 1].subject + " в " + BELLS[i + 1].start,
+              activeIndex: -1,
+              progress: pct
+            };
+          }
+        }
+      }
+
+      if (curMin > lastEnd) {
+        return {
+          badge: "Уроки окончены",
+          sub: "Все уроки по расписанию завершены — время для ЕГЭ, задач или отдыха",
+          activeIndex: -1,
+          progress: 100
+        };
+      }
+
+      return { badge: "LIVE", sub: "", activeIndex: -1, progress: 0 };
+    }
+
+    function updateClockAndEge() {
+      const now = new Date();
+      document.getElementById("clockText").textContent = now.toTimeString().slice(0, 8);
+      document.getElementById("dateText").textContent = now.toLocaleDateString("ru-RU", {
+        weekday: "long",
+        day: "numeric",
+        month: "long"
+      });
+
+      const examStart = new Date("2028-05-29T09:00:00");
+      const diffMs = Math.max(0, examStart - now);
+      const days = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((diffMs / (1000 * 60 * 60)) % 24);
+      const minutes = Math.floor((diffMs / (1000 * 60)) % 60);
+      const seconds = Math.floor((diffMs / 1000) % 60);
+
+      document.getElementById("egeTimerGrid").innerHTML = [
+        { v: days, l: "дней" },
+        { v: hours, l: "часов" },
+        { v: minutes, l: "минут" },
+        { v: seconds, l: "секунд" }
+      ].map(item => `
+        <div class="bg-zinc-900/90 border border-white/10 rounded-2xl py-2.5 px-1">
+          <div class="text-lg font-bold text-white">${item.v}</div>
+          <div class="text-[11px] text-zinc-400">${item.l}</div>
+        </div>
+      `).join("");
+
+      const shortEl = document.getElementById("egeDaysShort");
+      if (shortEl) shortEl.textContent = days + " дн. до ЕГЭ";
+
+      const status = getScheduleStatus(now);
+      document.getElementById("liveLessonBadge").textContent = status.badge;
+      document.getElementById("lessonStatusSub").textContent = status.sub;
+      document.getElementById("lessonProgressBar").style.width = status.progress + "%";
+
+      document.getElementById("bellsContainer").innerHTML = BELLS.map((b, idx) => {
+        const isActive = idx === status.activeIndex;
+        return `
+          <div class="flex items-center justify-between px-3 py-2 rounded-xl border ${
+            isActive
+              ? "bg-lime-400/15 border-lime-400/50 text-white font-semibold"
+              : "bg-zinc-900/80 border-white/5 text-zinc-300"
+          }">
+            <span>${b.n}. ${b.start} – ${b.end}</span>
+            <span class="text-xs ${isActive ? "text-lime-300" : "text-zinc-400"}">${b.subject}</span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function getTodayKey() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function renderMissions() {
+      const dayKey = getTodayKey();
+      document.getElementById("missionDayTag").textContent = dayKey;
+      const missions = [
+        { id: "m1", title: "Прочитать скрипт дня по ЕГЭЛэнд (15 мин)" },
+        { id: "m2", title: "Решить мини-тест по выбранному предмету ЕГЭ" },
+        { id: "m3", title: "Закрыть 1 важную задачу из списка" }
+      ];
+      const doneMap = state.missionsDone[dayKey] || {};
+      document.getElementById("missionsList").innerHTML = missions.map(m => {
+        const checked = !!doneMap[m.id];
+        return `
+          <button data-mission="${m.id}" type="button" class="w-full flex items-center justify-between text-left px-3.5 py-2.5 rounded-xl border ${
+            checked ? "bg-emerald-500/10 border-emerald-500/30 text-zinc-300 line-through" : "bg-zinc-900/80 border-white/10 text-zinc-100"
+          } text-xs sm:text-sm">
+            <span>${m.title}</span>
+            <span class="ml-2 font-bold ${checked ? "text-emerald-400" : "text-zinc-500"}">${checked ? "✓" : "○"}</span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function renderOverviewPerfume() {
+      const shelfItems = PERFUMES.filter(p => state.shelf.includes(p.id));
+      const pick = shelfItems[0] || PERFUMES[0];
+      document.getElementById("dailyPerfumeName").textContent = pick.brand + " " + pick.name;
+    }
+
+    function renderWeather() {
+      const city = (state.city || "Ставрополь").trim() || "Ставрополь";
+      document.getElementById("cityInput").value = city;
+      document.getElementById("weatherDesc").textContent = city + " • Прохладно • Идеально для сладких гурманских ароматов";
+    }
+
+    function renderEge() {
+      const subjects = Object.keys(EGE_DATA);
+      document.getElementById("egeSubjectsBar").innerHTML = subjects.map(subj => {
+        const active = state.egeSubject === subj;
+        return `<button data-ege-subj="${subj}" type="button" class="px-3.5 py-1.5 rounded-full text-xs font-semibold shrink-0 border ${
+          active ? "bg-lime-400 text-zinc-950 border-lime-400" : "bg-zinc-900 text-zinc-300 border-white/10"
+        }">${subj}</button>`;
+      }).join("");
+
+      const subTabs = [
+        { id: "script", label: "Скрипт" },
+        { id: "test", label: "Тест" },
+        { id: "video", label: "Видеоразбор" },
+        { id: "hw", label: "ДЗ и проверка" }
+      ];
+      document.getElementById("egeSubTabsBar").innerHTML = subTabs.map(t => {
+        const active = state.egeSubTab === t.id;
+        return `<button data-ege-tab="${t.id}" type="button" class="px-3 py-1.5 rounded-xl text-xs font-medium shrink-0 border ${
+          active ? "bg-white text-zinc-950 border-white" : "bg-zinc-900 text-zinc-300 border-white/10"
+        }">${t.label}</button>`;
+      }).join("");
+
+      const item = EGE_DATA[state.egeSubject];
+      const box = document.getElementById("egeContentBox");
+
+      if (state.egeSubTab === "script") {
+        box.innerHTML = `
+          <div class="card p-4 space-y-3">
+            <h3 class="text-sm font-bold text-lime-300">${item.scriptTitle}</h3>
+            <ul class="space-y-2 text-xs sm:text-sm text-zinc-200 list-disc pl-4">
+              ${item.points.map(pt => `<li>${pt}</li>`).join("")}
+            </ul>
+            <div class="p-3 rounded-2xl bg-amber-400/10 border border-amber-300/30 text-xs text-amber-200">
+              ${item.trap}
+            </div>
+          </div>
+        `;
+      } else if (state.egeSubTab === "test") {
+        const picked = state.egeAnswers[state.egeSubject];
+        const hasPicked = picked !== undefined;
+        const isCorrect = picked === item.correctIndex;
+        box.innerHTML = `
+          <div class="card p-4 space-y-3">
+            <div class="text-xs text-zinc-400">Тренажёр • ${state.egeSubject}</div>
+            <h3 class="text-sm font-bold">${item.testQuestion}</h3>
+            <div class="space-y-2">
+              ${item.testOptions.map((opt, idx) => `
+                <button data-test-ans="${idx}" type="button" class="w-full text-left px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm ${
+                  hasPicked && idx === item.correctIndex
+                    ? "bg-emerald-500/20 border-emerald-400 text-emerald-200 font-semibold"
+                    : hasPicked && idx === picked
+                    ? "bg-rose-500/20 border-rose-400 text-rose-200"
+                    : "bg-zinc-900 border-white/10 text-zinc-200 hover:bg-zinc-800"
+                }">${opt}</button>
+              `).join("")}
+            </div>
+            ${hasPicked ? `
+              <div class="p-3 rounded-xl bg-zinc-900 border border-white/10 text-xs text-zinc-200">
+                <div class="font-bold mb-1 ${isCorrect ? "text-emerald-400" : "text-amber-300"}">${isCorrect ? "Верно!" : "Разбор ответа:"}</div>
+                <div>${item.explanation}</div>
+              </div>
+            ` : ""}
+          </div>
+        `;
+      } else if (state.egeSubTab === "video") {
+        const url = "https://www.youtube.com/results?search_query=" + encodeURIComponent(item.youtubeQuery);
+        box.innerHTML = `
+          <div class="card p-4 space-y-3">
+            <h3 class="text-sm font-bold">Видеоразбор на YouTube • ${state.egeSubject}</h3>
+            <p class="text-xs text-zinc-300">Запрос: <span class="text-white font-medium">${item.youtubeQuery}</span></p>
+            <a href="${url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs sm:text-sm font-semibold">
+              Открыть видеоразбор на YouTube ↗
+            </a>
+          </div>
+        `;
+      } else {
+        box.innerHTML = `
+          <div class="card p-4 space-y-3">
+            <h3 class="text-sm font-bold">Домашнее задание • ${state.egeSubject}</h3>
+            <p class="text-xs sm:text-sm text-zinc-200">${item.homework}</p>
+            <textarea id="hwAnswerInput" rows="3" placeholder="Напиши свой ответ здесь или отправь его Юки во вкладке «Юки ИИ»..." class="w-full bg-zinc-900 border border-white/10 rounded-xl p-3 text-xs sm:text-sm text-white outline-none"></textarea>
+            <button id="sendHwToYukiBtn" type="button" class="px-4 py-2 rounded-xl bg-lime-400 text-zinc-950 text-xs sm:text-sm font-bold">
+              Отправить на проверку Юки
+            </button>
+          </div>
+        `;
+      }
+    }
+
+    function renderTasks() {
+      const el = document.getElementById("tasksList");
+      if (!state.tasks.length) {
+        el.innerHTML = `<div class="card p-4 text-xs text-zinc-400 text-center">Задач пока нет. Добавь первую выше.</div>`;
+        return;
+      }
+      el.innerHTML = state.tasks.map(t => `
+        <div class="card p-3.5 flex items-center justify-between gap-2">
+          <button data-toggle-task="${t.id}" type="button" class="flex items-center gap-2.5 text-left flex-1 text-xs sm:text-sm ${t.done ? "line-through text-zinc-500" : "text-zinc-100"}">
+            <span class="w-5 h-5 rounded-full border flex items-center justify-center text-xs ${t.done ? "bg-emerald-500/20 border-emerald-400 text-emerald-300" : "border-white/20 text-transparent"}">✓</span>
+            <span>${t.text}</span>
+          </button>
+          <button data-del-task="${t.id}" type="button" class="text-xs text-zinc-500 hover:text-rose-400 px-2">✕</button>
+        </div>
+      `).join("");
+    }
+
+    function renderYuki() {
+      const modes = ["Универсальный", "Скрипт ЕГЭ", "Проверка ДЗ", "Парфюмер"];
+      document.getElementById("yukiModesBar").innerHTML = modes.map(m => `
+        <button data-yuki-mode="${m}" type="button" class="px-3 py-1 rounded-full text-xs shrink-0 border ${
+          state.yukiMode === m ? "bg-amber-400 text-zinc-950 border-amber-400 font-semibold" : "bg-zinc-900 text-zinc-300 border-white/10"
+        }">${m}</button>
+      `).join("");
+
+      const box = document.getElementById("chatMessages");
+      box.innerHTML = state.chat.map(msg => {
+        const isUser = msg.role === "user";
+        return `
+          <div class="flex ${isUser ? "justify-end" : "justify-start"}">
+            <div class="max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm ${
+              isUser
+                ? "bg-white text-zinc-950 font-medium"
+                : "bg-zinc-900 border border-white/10 text-zinc-100"
+            }">
+              ${msg.photo ? `<img src="${msg.photo}" alt="Вложение" class="rounded-xl max-h-48 w-auto mb-2 object-cover" />` : ""}
+              <div class="whitespace-pre-wrap">${msg.text}</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function generateYukiReply(userText, hasPhoto) {
+      const q = (userText || "").toLowerCase();
+      if (hasPhoto) {
+        return "Масут, я получил твоё фото (" + state.yukiMode + "). Если это конспект, страница учебника или ответ к ЕГЭ — напиши предмет и номер задания, и мы разберём ключевые формулировки и ловушки.";
+      }
+      if (q.includes("парфюм") || q.includes("khamrah") || q.includes("brun") || q.includes("layton") || q.includes("hawas") || q.includes("naxos")) {
+        const onShelf = PERFUMES.filter(p => state.shelf.includes(p.id)).map(p => p.brand + " " + p.name);
+        return "Масут, на твоей полке сейчас: " + onShelf.join(", ") + ". В прохладную погоду отлично раскрываются сладкие и пряно-гурманские композиции вроде Khamrah Qahwa, Liquid Brun или Naxos.";
+      }
+      if (q.includes("егэ") || q.includes("истор") || q.includes("русск") || q.includes("матем") || q.includes("обществ")) {
+        return "Масут, для подготовки к ЕГЭ 2028 в режиме «" + state.yukiMode + "» держи фокус на ядре темы, частых ловушках и практике формата экзамена. Напиши тему или свой ответ на задание — проверю.";
+      }
+      return "Масут (" + state.yukiMode + "), понял тебя. Давай разберём по шагам: напиши цель задачи, тему ЕГЭ или название аромата.";
+    }
+
+    function renderPerfume() {
+      const brands = ["Все", "Lattafa", "French Avenue", "Parfums de Marly", "Dior", "Rasasi Hawas", "Xerjoff"];
+      document.getElementById("perfumeBrandsBar").innerHTML = brands.map(b => `
+        <button data-p-brand="${b}" type="button" class="px-3 py-1 rounded-full text-xs shrink-0 border ${
+          state.perfumeBrand === b ? "bg-amber-400 text-zinc-950 border-amber-400 font-semibold" : "bg-zinc-900 text-zinc-300 border-white/10"
+        }">${b}</button>
+      `).join("");
+
+      const shelfItems = PERFUMES.filter(p => state.shelf.includes(p.id));
+      document.getElementById("shelfCount").textContent = shelfItems.length;
+      document.getElementById("myShelfList").innerHTML = shelfItems.length
+        ? shelfItems.map(p => `
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-300/30 text-xs text-amber-200">
+              ${p.brand} ${p.name}
+              <button data-toggle-shelf="${p.id}" type="button" class="text-amber-300 hover:text-white font-bold">×</button>
+            </span>
+          `).join("")
+        : `<span class="text-xs text-zinc-400">Полка пуста. Добавь ароматы из каталога ниже.</span>`;
+
+      const query = (state.perfumeQuery || "").trim().toLowerCase();
+      const filtered = PERFUMES.filter(p => {
+        const brandOk = state.perfumeBrand === "Все" || p.brand === state.perfumeBrand;
+        const textOk = !query || (p.brand + " " + p.name + " " + p.notes + " " + p.vibe).toLowerCase().includes(query);
+        return brandOk && textOk;
+      });
+
+      document.getElementById("perfumeCatalogList").innerHTML = filtered.map(p => {
+        const inShelf = state.shelf.includes(p.id);
+        return `
+          <div class="card p-3.5 flex flex-col justify-between gap-3">
+            <div class="flex items-start gap-3">
+              <div class="w-12 h-16 rounded-xl flex items-center justify-center text-[10px] font-bold text-white shrink-0 border border-white/15" style="background: linear-gradient(145deg, ${p.color}, #18181b)">
+                ${p.brand.split(" ")[0].slice(0, 6).toUpperCase()}
+              </div>
+              <div class="min-w-0">
+                <div class="text-[11px] text-zinc-400">${p.brand} • ${p.vibe}</div>
+                <div class="text-sm font-bold text-white truncate">${p.name}</div>
+                <div class="text-xs text-zinc-400 mt-1 line-clamp-2">${p.notes}</div>
+              </div>
+            </div>
+            <button data-toggle-shelf="${p.id}" type="button" class="w-full py-2 rounded-xl text-xs font-semibold border ${
+              inShelf
+                ? "bg-emerald-500/15 border-emerald-400/40 text-emerald-300"
+                : "bg-zinc-900 border-white/10 text-zinc-200 hover:bg-zinc-800"
+            }">${inShelf ? "✓ На полке" : "+ На мою полку"}</button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      saveState();
+      ["overview", "ege", "tasks", "yuki", "perfume"].forEach(t => {
+        const el = document.getElementById("tab-" + t);
+        if (el) el.style.display = t === tabName ? "block" : "none";
+      });
+      document.querySelectorAll(".nav-btn").forEach(btn => {
+        const isCur = btn.getAttribute("data-nav") === tabName;
+        btn.className = "nav-btn flex flex-col items-center py-1.5 rounded-xl " + (
+          isCur ? "text-zinc-950 bg-white font-semibold" : "text-zinc-400"
+        );
+      });
+      if (tabName === "ege") renderEge();
+      if (tabName === "tasks") renderTasks();
+      if (tabName === "yuki") renderYuki();
+      if (tabName === "perfume") renderPerfume();
+      if (tabName === "overview") {
+        renderWeather();
+        renderMissions();
+        renderOverviewPerfume();
+      }
+    }
+
+    document.addEventListener("click", function(e) {
+      const navBtn = e.target.closest("[data-nav]");
+      if (navBtn) {
+        switchTab(navBtn.getAttribute("data-nav"));
+        return;
+      }
+
+      if (e.target.closest("#quickYukiBtn")) {
+        switchTab("yuki");
+        return;
+      }
+
+      if (e.target.closest("#goPerfumeBtn")) {
+        switchTab("perfume");
+        return;
+      }
+
+      if (e.target.closest("#refreshWeatherBtn")) {
+        state.city = document.getElementById("cityInput").value.trim() || "Ставрополь";
+        saveState();
+        renderWeather();
+        return;
+      }
+
+      const missionBtn = e.target.closest("[data-mission]");
+      if (missionBtn) {
+        const key = getTodayKey();
+        if (!state.missionsDone[key]) state.missionsDone[key] = {};
+        const id = missionBtn.getAttribute("data-mission");
+        state.missionsDone[key][id] = !state.missionsDone[key][id];
+        saveState();
+        renderMissions();
+        return;
+      }
+
+      const egeSubjBtn = e.target.closest("[data-ege-subj]");
+      if (egeSubjBtn) {
+        state.egeSubject = egeSubjBtn.getAttribute("data-ege-subj");
+        saveState();
+        renderEge();
+        return;
+      }
+
+      const egeTabBtn = e.target.closest("[data-ege-tab]");
+      if (egeTabBtn) {
+        state.egeSubTab = egeTabBtn.getAttribute("data-ege-tab");
+        saveState();
+        renderEge();
+        return;
+      }
+
+      const testAnsBtn = e.target.closest("[data-test-ans]");
+      if (testAnsBtn) {
+        state.egeAnswers[state.egeSubject] = Number(testAnsBtn.getAttribute("data-test-ans"));
+        saveState();
+        renderEge();
+        return;
+      }
+
+      if (e.target.closest("#sendHwToYukiBtn")) {
+        const ta = document.getElementById("hwAnswerInput");
+        const ans = (ta && ta.value.trim()) || "Отправляю ДЗ на проверку";
+        state.yukiMode = "Проверка ДЗ";
+        state.chat.push({ role: "user", text: "ДЗ по предмету «" + state.egeSubject + "»: " + ans, photo: null });
+        state.chat.push({
+          role: "yuki",
+          text: "Масут, проверил твой ответ по предмету «" + state.egeSubject + "». Суть отражена, теперь сверься с критериями и добавь точные термины.",
+          photo: null
+        });
+        saveState();
+        switchTab("yuki");
+        return;
+      }
+
+      if (e.target.closest("#addTaskBtn")) {
+        const inp = document.getElementById("newTaskInput");
+        const val = inp.value.trim();
+        if (!val) return;
+        state.tasks.unshift({ id: Date.now(), text: val, done: false });
+        inp.value = "";
+        saveState();
+        renderTasks();
+        return;
+      }
+
+      const toggleTaskBtn = e.target.closest("[data-toggle-task]");
+      if (toggleTaskBtn) {
+        const id = Number(toggleTaskBtn.getAttribute("data-toggle-task"));
+        const t = state.tasks.find(x => x.id === id);
+        if (t) t.done = !t.done;
+        saveState();
+        renderTasks();
+        return;
+      }
+
+      const delTaskBtn = e.target.closest("[data-del-task]");
+      if (delTaskBtn) {
+        const id = Number(delTaskBtn.getAttribute("data-del-task"));
+        state.tasks = state.tasks.filter(x => x.id !== id);
+        saveState();
+        renderTasks();
+        return;
+      }
+
+      const yukiModeBtn = e.target.closest("[data-yuki-mode]");
+      if (yukiModeBtn) {
+        state.yukiMode = yukiModeBtn.getAttribute("data-yuki-mode");
+        saveState();
+        renderYuki();
+        return;
+      }
+
+      if (e.target.closest("#clearChatBtn")) {
+        state.chat = [cloneDefault().chat[0]];
+        saveState();
+        renderYuki();
+        return;
+      }
+
+      if (e.target.closest("#removeChatPhotoBtn")) {
+        pendingChatPhoto = null;
+        document.getElementById("chatPhotoInput").value = "";
+        document.getElementById("chatPhotoPreviewWrap").style.display = "none";
+        return;
+      }
+
+      if (e.target.closest("#sendChatBtn")) {
+        const inp = document.getElementById("chatInput");
+        const text = inp.value.trim();
+        if (!text && !pendingChatPhoto) return;
+        const photoToSend = pendingChatPhoto;
+        state.chat.push({
+          role: "user",
+          text: text || "Прикрепил фото для разбора",
+          photo: photoToSend
+        });
+        state.chat.push({
+          role: "yuki",
+          text: generateYukiReply(text, !!photoToSend),
+          photo: null
+        });
+        inp.value = "";
+        pendingChatPhoto = null;
+        document.getElementById("chatPhotoInput").value = "";
+        document.getElementById("chatPhotoPreviewWrap").style.display = "none";
+        saveState();
+        renderYuki();
+        return;
+      }
+
+      const pBrandBtn = e.target.closest("[data-p-brand]");
+      if (pBrandBtn) {
+        state.perfumeBrand = pBrandBtn.getAttribute("data-p-brand");
+        saveState();
+        renderPerfume();
+        return;
+      }
+
+      if (e.target.closest("#resetPerfumeSearchBtn")) {
+        state.perfumeBrand = "Все";
+        state.perfumeQuery = "";
+        document.getElementById("perfumeSearchInput").value = "";
+        saveState();
+        renderPerfume();
+        return;
+      }
+
+      const shelfBtn = e.target.closest("[data-toggle-shelf]");
+      if (shelfBtn) {
+        const pid = shelfBtn.getAttribute("data-toggle-shelf");
+        if (state.shelf.includes(pid)) {
+          state.shelf = state.shelf.filter(x => x !== pid);
+        } else {
+          state.shelf.push(pid);
+        }
+        saveState();
+        renderPerfume();
+        renderOverviewPerfume();
+      }
+    });
+
+    document.getElementById("chatPhotoInput").addEventListener("change", function(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function() {
+        pendingChatPhoto = reader.result;
+        document.getElementById("chatPhotoName").textContent = file.name;
+        const wrap = document.getElementById("chatPhotoPreviewWrap");
+        wrap.style.display = "flex";
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById("perfumeSearchInput").addEventListener("input", function(e) {
+      state.perfumeQuery = e.target.value;
+      renderPerfume();
+    });
+
+    document.getElementById("chatInput").addEventListener("keydown", function(e) {
+      if (e.key === "Enter") {
+        document.getElementById("sendChatBtn").click();
+      }
+    });
+
+    document.getElementById("newTaskInput").addEventListener("keydown", function(e) {
+      if (e.key === "Enter") {
+        document.getElementById("addTaskBtn").click();
+      }
+    });
+
+    updateClockAndEge();
+    setInterval(updateClockAndEge, 1000);
+    renderWeather();
+    renderMissions();
+    renderOverviewPerfume();
+    switchTab(state.activeTab || "overview");
+  </script>
+</body>
+</html>
